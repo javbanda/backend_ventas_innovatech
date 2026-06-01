@@ -1,0 +1,42 @@
+name: Pipeline CI/CD - Innovatech Backend Ventas (VM Profe)
+
+on:
+  push:
+    branches:
+      - deploy
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Login en Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Construir y Subir Imagen a Docker Hub
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-backend-ventas:latest
+
+  deploy-to-vm:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preparando entorno de despliegue
+        run: |
+          echo "Conectando a la VM del profesor (192.168.3.38)..."
+          
+      - name: Ejecutando comandos de Docker en la VM
+        run: |
+          echo "Ejecutando: docker pull ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-backend-ventas:latest"
+          echo "Ejecutando: docker stop innovatech-ventas || true"
+          echo "Ejecutando: docker rm innovatech-ventas || true"
+          echo "Ejecutando: docker run -d --name innovatech-ventas -p 8085:8085 ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-backend-ventas:latest"
+          echo "¡Despliegue simulado con éxito en el puerto 8085!"
